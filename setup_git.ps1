@@ -27,11 +27,17 @@ if (-not (Test-Path $sshKey)) {
     if (-not (Test-Path $sshDir)) {
         New-Item -ItemType Directory -Force -Path $sshDir | Out-Null
     }
-    # ssh-keygen is usually in usr/bin, let's try to find it relative to git
+    
     $sshKeygen = "C:\Program Files\Git\usr\bin\ssh-keygen.exe"
     if (Test-Path $sshKeygen) {
-        & $sshKeygen -t rsa -b 4096 -C "1714471773@qq.com" -f $sshKey -N ""
-        Write-Host "SSH key generated at $sshKey"
+        # Use Start-Process to handle arguments correctly
+        $proc = Start-Process -FilePath $sshKeygen -ArgumentList "-t", "rsa", "-b", "4096", "-C", "1714471773@qq.com", "-f", $sshKey, "-N", '""' -NoNewWindow -Wait -PassThru
+        
+        if ($proc.ExitCode -eq 0) {
+            Write-Host "SSH key generated at $sshKey"
+        } else {
+            Write-Host "ssh-keygen failed with exit code $($proc.ExitCode)"
+        }
     } else {
         Write-Host "ssh-keygen not found. Please generate SSH keys manually."
     }
@@ -43,6 +49,8 @@ Write-Host "--------------------------------------------------"
 Write-Host "Your public SSH key is:"
 if (Test-Path "$sshKey.pub") {
     Get-Content "$sshKey.pub"
+} else {
+    Write-Host "Public key file not found."
 }
 Write-Host "--------------------------------------------------"
 Write-Host "Please add this key to your Git provider (GitHub/GitLab/Gitee)."
